@@ -217,6 +217,22 @@ void evictRiderVisitor(Object *rider, void *userData)
 }
 
 // FUNCTION: BFME2 0x0047DEE1 size=99 name=?rva0047DEE1@TunnelContain@@UAEPAVRva0047DEE1Rider@@H@Z evidence=?:placeholder tier=A
+HordeContainInterface *TunnelContain::tunnelSlot32(const Object *unit)
+{
+	Player *owningPlayer = getObject()->getControllingPlayer();
+	ContainmentListView view = owningPlayer->m_tunnelSystem->getContainedItemsList();
+	for (ContainmentList::const_iterator it = view.objects().begin(); it != view.objects().end(); ++it)
+	{
+		ContainModuleInterface *contain = (*it)->getContain();
+		if (contain != NULL)
+		{
+			HordeContainInterface *horde = contain->getHordeContainInterface();
+			if (horde != NULL && horde->hasSpotForUnit(unit))
+				return horde;
+		}
+	}
+	return NULL;
+}
 
 // FUNCTION: BFME2 0x0047DF44 size=61 name=?rva0047DF44@TunnelContain@@UAE_NH@Z evidence=?:placeholder tier=A
 Bool TunnelContain::containSlot58(Int object)
@@ -308,6 +324,19 @@ UpdateSleepTime TunnelContain::update()
 }
 
 // FUNCTION: BFME2 0x0047E0CE size=157 name=?removeAllContained@TunnelContain@@UAEXH@Z evidence=N:ledger tier=A
+void TunnelContain::removeAllContained(Bool exposeStealthUnits)
+{
+	Player *owningPlayer = getObject()->getControllingPlayer();
+	ContainmentList list = owningPlayer->m_tunnelSystem->getContainedItemsList().toList();
+	for (ContainmentList::const_iterator it = list.begin(); it != list.end(); )
+	{
+		Object *obj = *it;
+		++it;
+		if (obj->getTemplate()->isKindOf0x115())
+			obj->getContain()->iterateContained(removeRiderVisitor, this, 1);
+		removeFromContain(obj, exposeStealthUnits);
+	}
+}
 
 // FUNCTION: BFME2 0x0047E16B size=253 name=?scatterToNearbyPosition@TunnelContain@@IAEXPAVObject@@@Z evidence=N:ledger tier=A
 void TunnelContain::scatterToNearbyPosition(Object *obj)
